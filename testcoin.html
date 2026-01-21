@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Notcoin Telegram Edition</title>
+    <!-- Telegram Web App Script -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
+        
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            height: 100vh;
+            touch-action: manipulation;
+        }
+
+        .coin-shadow {
+            box-shadow: 0 0 80px rgba(255, 204, 0, 0.2);
+        }
+
+        .tap-effect {
+            position: absolute;
+            color: #fff;
+            font-size: 28px;
+            font-weight: 900;
+            pointer-events: none;
+            animation: moveUp 0.8s ease-out forwards;
+            z-index: 50;
+        }
+
+        @keyframes moveUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-150px) scale(1.5); opacity: 0; }
+        }
+
+        .progress-bar-fill {
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .admin-glow {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between items-center py-8">
+
+    <!-- Top Bar -->
+    <div class="w-full px-6 flex flex-col items-center">
+        <div id="admin-badge" class="hidden bg-red-600 text-white text-[10px] px-3 py-1 rounded-full font-bold mb-2 admin-glow animate-pulse">
+            ADMIN MODE: @richman2025
+        </div>
+        <div class="flex items-center gap-3">
+            <svg width="40" height="40" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="45" fill="#FFCC00" />
+                <path d="M40 30 L40 70 L60 70 L60 30 Z" fill="#CC9900" opacity="0.3"/>
+                <text x="50" y="65" font-size="45" text-anchor="middle" font-weight="900" fill="#000">N</text>
+            </svg>
+            <span id="balance" class="text-5xl font-black tracking-tight">0</span>
+        </div>
+        <div class="text-yellow-500 font-bold text-sm tracking-widest mt-2 uppercase">Diamond League</div>
+    </div>
+
+    <!-- Click Area -->
+    <div class="relative flex items-center justify-center w-full coin-container">
+        <div id="coin-btn" class="w-72 h-72 rounded-full bg-gradient-to-b from-yellow-300 to-yellow-600 p-2 coin-shadow cursor-pointer transition-transform active:scale-90 duration-75">
+            <div class="w-full h-full rounded-full bg-yellow-500 border-8 border-yellow-400 flex items-center justify-center relative overflow-hidden">
+                <span class="text-[140px] font-black text-yellow-700 opacity-40 select-none">N</span>
+                <div class="absolute inset-0 bg-gradient-to-tr from-white/10 via-transparent to-black/10"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section -->
+    <div class="w-full max-w-md px-6 space-y-6">
+        <!-- Energy bar -->
+        <div>
+            <div class="flex justify-between items-center mb-2">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-bolt text-yellow-400 text-xl"></i>
+                    <span id="energy-text" class="font-bold text-lg">1000 / 1000</span>
+                </div>
+            </div>
+            <div class="h-4 w-full bg-white/10 rounded-full overflow-hidden border border-white/5 p-[2px]">
+                <div id="energy-bar" class="h-full bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full progress-bar-fill" style="width: 100%"></div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="grid grid-cols-4 glass-nav rounded-3xl p-2 gap-1">
+            <button onclick="changeTab('mine')" class="nav-btn flex flex-col items-center py-3 rounded-2xl bg-white/5 text-yellow-500">
+                <i class="fas fa-hammer text-xl"></i>
+                <span class="text-[10px] mt-1 font-bold">Qazish</span>
+            </button>
+            <button onclick="changeTab('boost')" class="nav-btn flex flex-col items-center py-3 rounded-2xl text-gray-500">
+                <i class="fas fa-rocket text-xl"></i>
+                <span class="text-[10px] mt-1 font-bold">Boost</span>
+            </button>
+            <button onclick="changeTab('friends')" class="nav-btn flex flex-col items-center py-3 rounded-2xl text-gray-500">
+                <i class="fas fa-users text-xl"></i>
+                <span class="text-[10px] mt-1 font-bold">Do'stlar</span>
+            </button>
+            <button onclick="openAdmin()" id="admin-btn" class="hidden nav-btn flex flex-col items-center py-3 rounded-2xl text-red-500">
+                <i class="fas fa-user-shield text-xl"></i>
+                <span class="text-[10px] mt-1 font-bold">Admin</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <!-- Boost Modal -->
+    <div id="modal-boost" class="hidden fixed inset-0 bg-black/95 z-[100] p-6 pt-12 overflow-y-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-3xl font-black">Boosters</h2>
+            <button onclick="closeModals()" class="text-2xl text-gray-500"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="space-y-4">
+            <div onclick="buyUpgrade('multitap')" class="bg-white/5 border border-white/10 p-5 rounded-3xl flex items-center justify-between active:scale-95 transition-transform">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 bg-blue-500/20 rounded-2xl flex items-center justify-center text-blue-400 text-2xl"><i class="fas fa-hand-pointer"></i></div>
+                    <div>
+                        <div class="font-bold text-lg">Multitap</div>
+                        <div class="text-xs text-gray-400">Har bir bosishga +1</div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div id="cost-multitap" class="text-yellow-500 font-black">500</div>
+                    <div id="lvl-multitap" class="text-[10px] text-gray-500 uppercase font-bold">Lvl 1</div>
+                </div>
+            </div>
+            <div onclick="buyUpgrade('limit')" class="bg-white/5 border border-white/10 p-5 rounded-3xl flex items-center justify-between active:scale-95 transition-transform">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 bg-green-500/20 rounded-2xl flex items-center justify-center text-green-400 text-2xl"><i class="fas fa-battery-full"></i></div>
+                    <div>
+                        <div class="font-bold text-lg">Energy Limit</div>
+                        <div class="text-xs text-gray-400">+500 max energiya</div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div id="cost-limit" class="text-yellow-500 font-black">1000</div>
+                    <div id="lvl-limit" class="text-[10px] text-gray-500 uppercase font-bold">Lvl 1</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="modal-admin" class="hidden fixed inset-0 bg-red-950/98 z-[110] p-6 pt-12 overflow-y-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-3xl font-black text-red-500">Admin Panel</h2>
+            <button onclick="closeModals()" class="text-2xl text-gray-400"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="grid grid-cols-1 gap-4">
+            <div class="bg-white/5 p-4 rounded-2xl border border-red-500/20 mb-4">
+                <p class="text-xs text-gray-400 mb-1">Xush kelibsiz,</p>
+                <p class="font-bold text-xl text-red-400">@richman2025</p>
+            </div>
+            <button onclick="adminGift('coins')" class="bg-yellow-500 text-black p-5 rounded-3xl font-black text-lg active:scale-95 transition-transform">
+                +1,000,000 TANGA QO'SHISH
+            </button>
+            <button onclick="adminGift('energy')" class="bg-white/10 text-white p-5 rounded-3xl font-black text-lg border border-white/20 active:scale-95 transition-transform">
+                ENERGIYANI TO'LDIRISH
+            </button>
+            <button onclick="adminGift('reset')" class="bg-red-600/20 text-red-500 p-5 rounded-3xl font-black text-lg border border-red-600/30 active:scale-95 transition-transform">
+                PROFILNI TOZALASH
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // Firebase Initialization
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'notcoin-tg-richman';
+
+        // Telegram WebApp Setup
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+        
+        const tgUser = tg.initDataUnsafe?.user;
+        const isAdmin = tgUser?.username === 'richman2025' || tgUser?.username === 'Richman2025';
+
+        let user = null;
+        let state = {
+            balance: 0,
+            energy: 1000,
+            maxEnergy: 1000,
+            tapValue: 1,
+            lastUpdated: Date.now(),
+            upgrades: {
+                multitap: 1,
+                limit: 1
+            }
+        };
+
+        // UI Elements
+        const balanceEl = document.getElementById('balance');
+        const energyTextEl = document.getElementById('energy-text');
+        const energyBarEl = document.getElementById('energy-bar');
+        const coinBtn = document.getElementById('coin-btn');
+
+        // --- Firebase Rule 3: Auth First ---
+        const initGame = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        onAuthStateChanged(auth, async (u) => {
+            if (u) {
+                user = u;
+                await loadData();
+                setupAdmin();
+                requestAnimationFrame(gameLoop);
+            }
+        });
+
+        initGame();
+
+        // --- Data Handling Rule 1 ---
+        async function loadData() {
+            if (!user) return;
+            const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'state', 'current');
+            const snap = await getDoc(docRef);
+            
+            if (snap.exists()) {
+                const data = snap.data();
+                const now = Date.now();
+                const elapsedSeconds = (now - data.lastUpdated) / 1000;
+                
+                // Offline energy recovery
+                state = {
+                    ...data,
+                    energy: Math.min(data.maxEnergy, data.energy + (elapsedSeconds * 1.5))
+                };
+            } else {
+                await saveData();
+            }
+            updateUI();
+        }
+
+        async function saveData() {
+            if (!user) return;
+            state.lastUpdated = Date.now();
+            const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'state', 'current');
+            await setDoc(docRef, state);
+            
+            // Public leaderboard Rule 1
+            const lbRef = doc(db, 'artifacts', appId, 'public', 'data', 'top_scores', user.uid);
+            await setDoc(lbRef, { 
+                username: tgUser?.username || 'Guest',
+                balance: state.balance,
+                uid: user.uid 
+            });
+        }
+
+        // --- Game Mechanics ---
+        function handleTap(e) {
+            if (state.energy < state.tapValue) {
+                tg.HapticFeedback.notificationOccurred('error');
+                return;
+            }
+
+            state.balance += state.tapValue;
+            state.energy -= state.tapValue;
+
+            // Haptic feedback for TG
+            tg.HapticFeedback.impactOccurred('medium');
+
+            // Visual effects
+            const x = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const y = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            showTapEffect(x, y);
+            
+            updateUI();
+            
+            // Auto save every 20 taps
+            if (Math.floor(state.balance) % 20 === 0) saveData();
+        }
+
+        function showTapEffect(x, y) {
+            const el = document.createElement('div');
+            el.className = 'tap-effect';
+            el.innerText = `+${state.tapValue}`;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 800);
+        }
+
+        function updateUI() {
+            balanceEl.innerText = Math.floor(state.balance).toLocaleString();
+            energyTextEl.innerText = `${Math.floor(state.energy)} / ${state.maxEnergy}`;
+            energyBarEl.style.width = `${(state.energy / state.maxEnergy) * 100}%`;
+
+            document.getElementById('cost-multitap').innerText = (state.upgrades.multitap * 500).toLocaleString();
+            document.getElementById('lvl-multitap').innerText = `Lvl ${state.upgrades.multitap}`;
+            document.getElementById('cost-limit').innerText = (state.upgrades.limit * 1000).toLocaleString();
+            document.getElementById('lvl-limit').innerText = `Lvl ${state.upgrades.limit}`;
+        }
+
+        function gameLoop() {
+            if (state.energy < state.maxEnergy) {
+                state.energy = Math.min(state.maxEnergy, state.energy + 0.05); // Smooth regen
+                updateUI();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Upgrades ---
+        window.buyUpgrade = async (type) => {
+            let cost = 0;
+            if (type === 'multitap') cost = state.upgrades.multitap * 500;
+            if (type === 'limit') cost = state.upgrades.limit * 1000;
+
+            if (state.balance >= cost) {
+                state.balance -= cost;
+                state.upgrades[type]++;
+                
+                if (type === 'multitap') state.tapValue = state.upgrades.multitap;
+                if (type === 'limit') state.maxEnergy = 1000 + (state.upgrades.limit - 1) * 500;
+
+                tg.HapticFeedback.notificationOccurred('success');
+                updateUI();
+                await saveData();
+            } else {
+                tg.HapticFeedback.notificationOccurred('warning');
+                tg.showAlert("Mablag' yetarli emas!");
+            }
+        };
+
+        // --- Admin Functions ---
+        function setupAdmin() {
+            if (isAdmin) {
+                document.getElementById('admin-badge').classList.remove('hidden');
+                document.getElementById('admin-btn').classList.remove('hidden');
+            }
+        }
+
+        window.adminGift = async (action) => {
+            if (!isAdmin) return;
+
+            if (action === 'coins') state.balance += 1000000;
+            if (action === 'energy') state.energy = state.maxEnergy;
+            if (action === 'reset') {
+                state = {
+                    balance: 0,
+                    energy: 1000,
+                    maxEnergy: 1000,
+                    tapValue: 1,
+                    lastUpdated: Date.now(),
+                    upgrades: { multitap: 1, limit: 1 }
+                };
+            }
+            
+            updateUI();
+            await saveData();
+            tg.HapticFeedback.notificationOccurred('success');
+            tg.showConfirm("Amal bajarildi!");
+        };
+
+        // --- Navigation ---
+        window.changeTab = (tab) => {
+            if (tab === 'boost') document.getElementById('modal-boost').classList.remove('hidden');
+            if (tab === 'friends') tg.showAlert("Tez kunda: Do'stlarni taklif qilish tizimi!");
+        };
+
+        window.openAdmin = () => {
+            if (isAdmin) document.getElementById('modal-admin').classList.remove('hidden');
+        };
+
+        window.closeModals = () => {
+            document.getElementById('modal-boost').classList.add('hidden');
+            document.getElementById('modal-admin').classList.add('hidden');
+        };
+
+        // Events
+        coinBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            handleTap(e);
+        }, { passive: false });
+
+        coinBtn.addEventListener('mousedown', (e) => handleTap(e));
+
+    </script>
+</body>
+</html>
+
